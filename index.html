@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lagslumparen</title>
+<meta name="description" content="Slumpa deltagare till jämna lag och visa ett lagnummer i taget.">
+<meta name="theme-color" content="#0f4a3a">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--gran:#0f4a3a;--djup:#0b2e25;--sno:#fff;--drift:#dcebe6;--rod:#c8172b;--guld:#ffc93c;--smal:"Barlow Condensed","Arial Narrow",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--gran);color:var(--sno);font:17px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--guld);outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:1160px;margin:auto;padding:12px 16px 40px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){main{grid-template:auto auto 1fr/minmax(0,5fr) minmax(0,7fr);column-gap:36px;padding-top:24px}#kort{grid-area:1/2/4/3}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;gap:10px}
+header svg{width:52px;height:52px;flex:none}
+h1{font:800 34px/1 var(--smal);margin:0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+label{font-weight:600;display:grid;gap:4px}
+input{width:100%;height:54px;border:0;border-radius:10px;background:var(--sno);color:var(--djup);font:800 30px/1 var(--smal);text-align:center;appearance:textfield}
+input::-webkit-inner-spin-button{display:none}
+#info{grid-column:1/-1;margin:0;min-height:1.4em;font-size:16px}
+#slumpa{grid-column:1/-1;height:56px;border:0;border-radius:10px;background:var(--rod);color:#fff;font:800 26px/1 var(--smal);box-shadow:0 4px 0 #7f0c1a}
+#slumpa:active{transform:translateY(3px);box-shadow:0 1px 0 #7f0c1a}
+#slumpa:disabled{background:#2c6253;color:#c5d9d2;box-shadow:none;cursor:default;transform:none}
+</style>
+<div>
+<header><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="b1"><circle cx="48" cy="58" r="38"/></clipPath></defs><circle cx="48" cy="58" r="38" fill="#fff"/><g clip-path="url(#b1)"><g id="p1"><path d="M48 58C50 40 64 28 92 30L96 52C78 44 62 46 48 58Z" fill="#ffc93c"/><path d="M48 58C50 40 64 28 92 30M48 58C62 46 78 44 96 52M55 53C66 62 72 76 68 96" fill="none" stroke="#0b2e25" stroke-width="3"/></g><use href="#p1" transform="rotate(120 48 58)"/><use href="#p1" transform="rotate(240 48 58)"/></g><circle cx="48" cy="58" r="38" fill="none" stroke="#0b2e25" stroke-width="3.5"/><g transform="rotate(14 50 30)" stroke="#0b2e25" stroke-width="3" stroke-linejoin="round"><path d="M22 31C26 8 48 -2 66 5C78 10 86 20 88 33C82 28 77 25 73 24L76 32Z" fill="#d81f33"/><rect x="15" y="27" width="66" height="14" rx="7" fill="#fff"/><circle cx="88" cy="36" r="7.5" fill="#fff"/></g></svg><h1>Lagslumparen</h1></header>
+</div>
+<form id="f" novalidate autocomplete="off">
+<label for="antal">Antal deltagare<input id="antal" type="number" inputmode="numeric" min="2" max="500" step="1" aria-describedby="info"></label>
+<label for="lag">Antal lag<input id="lag" type="number" inputmode="numeric" min="2" max="500" step="1" aria-describedby="info"></label>
+<button id="slumpa" disabled>Slumpa lagordning</button>
+<p id="info" aria-live="polite"></p>
+</form>
+<style>
+#kort{position:relative;height:max(330px,calc(100svh - 342px));background:var(--sno);color:var(--djup);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+@media(min-width:820px){#kort{height:max(420px,calc(100svh - 64px));position:sticky;top:24px}}
+#nat{display:block;width:100%;height:58px;flex:none}
+#fonster{flex:1;position:relative;overflow:hidden;container-type:size;touch-action:none;cursor:grab}
+#fonster.tom{cursor:default;touch-action:auto}
+#band{position:absolute;inset:0}
+#band.glid{transition:transform .22s ease-out}
+.ruta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16px}
+.ruta span{font:600 min(13cqh,44px)/1 var(--smal)}
+.ruta b{font:800 min(78cqh,62cqw)/.86 var(--smal);color:var(--rod);font-variant-numeric:lining-nums}
+.ruta b.klar{font-size:min(30cqh,22cqw)}
+.ruta svg{height:min(58cqh,240px);width:auto;margin-bottom:10px}
+.ruta p{margin:0;max-width:24em;font-size:18px}
+#styr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--drift)}
+#styr button{width:60px;height:48px;border:0;border-radius:10px;background:var(--djup);color:#fff;display:grid;place-items:center}
+#styr button:disabled{background:#b9cfc7;cursor:default}
+#styr svg{width:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#raknare{font:600 22px/1.1 var(--smal);text-align:center}
+#angra{position:absolute;left:8px;right:8px;top:6px;display:flex;align-items:center;justify-content:space-between;background:var(--djup);color:#fff;border-radius:10px;padding:4px 6px 4px 14px;font-size:16px}
+#angra button{border:0;background:none;color:var(--guld);font-weight:600;height:44px;padding:0 12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+<section id="kort" aria-label="Aktuellt lagnummer">
+<svg id="nat" aria-hidden="true"><defs>
+<pattern id="m" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 0H14M0 0V14" stroke="#9db8af" stroke-width="2"/></pattern>
+<pattern id="l" width="120" height="58" patternUnits="userSpaceOnUse"><path d="M0 12Q60 52 120 12" fill="none" stroke="#0b2e25" stroke-width="2.5"/>
+<g stroke="#0b2e25" stroke-width="1.5"><ellipse cx="22" cy="32" rx="5" ry="7.5" fill="#c8172b"/><ellipse cx="60" cy="40" rx="5" ry="7.5" fill="#ffc93c"/><ellipse cx="98" cy="32" rx="5" ry="7.5" fill="#1d8a63"/></g></pattern></defs>
+<rect width="100%" height="44" fill="url(#m)"/><rect width="100%" height="11" fill="#0b2e25"/><rect width="100%" height="58" fill="url(#l)"/></svg>
+<div id="fonster" class="tom"><div id="band"><div class="ruta"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="b2"><circle cx="48" cy="58" r="38"/></clipPath></defs><circle cx="48" cy="58" r="38" fill="#fff"/><g clip-path="url(#b2)"><g id="p2"><path d="M48 58C50 40 64 28 92 30L96 52C78 44 62 46 48 58Z" fill="#ffc93c"/><path d="M48 58C50 40 64 28 92 30M48 58C62 46 78 44 96 52M55 53C66 62 72 76 68 96" fill="none" stroke="#0b2e25" stroke-width="3"/></g><use href="#p2" transform="rotate(120 48 58)"/><use href="#p2" transform="rotate(240 48 58)"/></g><circle cx="48" cy="58" r="38" fill="none" stroke="#0b2e25" stroke-width="3.5"/><g transform="rotate(14 50 30)" stroke="#0b2e25" stroke-width="3" stroke-linejoin="round"><path d="M22 31C26 8 48 -2 66 5C78 10 86 20 88 33C82 28 77 25 73 24L76 32Z" fill="#d81f33"/><rect x="15" y="27" width="66" height="14" rx="7" fill="#fff"/><circle cx="88" cy="36" r="7.5" fill="#fff"/></g></svg><p>Fyll i antal deltagare och antal lag, och tryck sedan på Slumpa lagordning.</p></div></div></div>
+<div id="angra" hidden><span>Ny lagordning slumpad</span><button type="button" id="angraknapp">Ångra</button></div>
+<div id="styr" hidden>
+<button type="button" id="bak" aria-label="Föregående deltagare"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+<div id="raknare"></div>
+<button type="button" id="fram" aria-label="Nästa deltagare"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+</div>
+<div id="las" class="sr" aria-live="assertive"></div>
+</section>
+<style>
+#lista h2{font:800 28px/1 var(--smal);margin:6px 0 10px}
+#summa{margin:0 0 14px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px}
+#summa b{color:var(--guld)}
+#ordning{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#ordning button{width:100%;height:52px;border:0;border-radius:10px;background:#1b5c4a;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px}
+#ordning b{font:800 28px/1 var(--smal)}
+#ordning .gjord{background:#0c3c2f;color:#b4cdc4}
+#ordning [aria-current]{background:var(--guld);color:var(--djup)}
+</style>
+<section id="lista" hidden>
+<h2>Hela listan</h2>
+<ul id="summa"></ul>
+<ol id="ordning"></ol>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='lagslumparen', MAX=500;
+// s = {ordning:[lagnummer per deltagare], lag:antal lag, pos:aktuell plats (= längden när alla är klara)}
+let s=null, gammal=null, angraTid, las;
+
+// Slumptal 0..n-1 utan snedfördelning
+const slump=n=>{const a=new Uint32Array(1),tak=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=tak);return a[0]%n};
+const blanda=a=>{for(let i=a.length-1;i>0;i--){const j=slump(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// Lagnumren delas ut varv för varv så lagen skiljer sig med högst en person.
+// Vilka lag som får en extra lottas, och sedan blandas hela ordningen.
+const skapa=(antal,lag)=>{const nr=blanda(Array.from({length:lag},(_,i)=>i+1));return blanda(Array.from({length:antal},(_,i)=>nr[i%lag]))};
+
+const spara=()=>{try{localStorage.setItem(KEY,JSON.stringify({antal:$('antal').value,lag:$('lag').value,s}))}catch{}};
+const varden=()=>{
+  const a=$('antal').value, l=$('lag').value, n=Number(a), k=Number(l);
+  if(!a||!l)return{};
+  if(!Number.isInteger(n)||!Number.isInteger(k))return{fel:'Skriv hela tal.'};
+  if(k<2)return{fel:'Det behövs minst 2 lag.'};
+  if(n>MAX)return{fel:`Högst ${MAX} deltagare.`};
+  if(n<k)return{fel:'Det måste finnas minst en deltagare per lag.'};
+  return{n,k};
+};
+const kolla=()=>{
+  const{n,k,fel}=varden(); $('slumpa').disabled=!n;
+  if(!n){$('info').textContent=fel||'';return}
+  const bas=Math.floor(n/k), extra=n%k, pers=x=>x===1?'1 person':`${x} personer`;
+  $('info').textContent=extra?`${extra} lag med ${pers(bas+1)}, ${k-extra} lag med ${pers(bas)}`:`${k} lag med ${pers(bas)}`;
+};
+
+const tomt=$('band').innerHTML;
+const ruta=(i,y)=>i<0||i>s.ordning.length?'':`<div class="ruta" style="transform:translateY(${y}%)">${i===s.ordning.length?'<b class="klar">Klart!</b><span>Alla har fått ett lag</span>':`<span>Lag</span><b>${s.ordning[i]}</b>`}</div>`;
+function rita(){
+  const pa=!!s; $('fonster').classList.toggle('tom',!pa); $('styr').hidden=$('lista').hidden=!pa;
+  $('band').classList.remove('glid'); $('band').style.transform='';
+  if(!pa){$('band').innerHTML=tomt;return}
+  const{ordning:o,pos:p,lag}=s, n=o.length;
+  $('band').innerHTML=ruta(p-1,-100)+ruta(p,0)+ruta(p+1,100);
+  $('raknare').textContent=p<n?`Deltagare ${p+1} av ${n}`:`${n} av ${n} klara`;
+  $('bak').disabled=p===0; $('fram').disabled=p===n;
+  $('las').textContent=p<n?`Deltagare ${p+1}, lag ${o[p]}`:'Klart, alla har fått ett lag';
+  $('ordning').innerHTML=o.map((l,i)=>`<li><button type="button" data-i="${i}" class="${i<p?'gjord':''}" ${i===p?'aria-current="true"':''} aria-label="Deltagare ${i+1}, lag ${l}"><span>${i+1}</span><b>${l}</b></button></li>`).join('');
+  $('summa').innerHTML=Array.from({length:lag},(_,i)=>`<li>Lag ${i+1}: <b>${o.filter(x=>x===i+1).length} st</b></li>`).join('');
+}
+let vantar=null;
+const avsluta=()=>{if(vantar){clearTimeout(vantar.t);const p=vantar.p;vantar=null;s.pos=p;rita();spara()}};
+function ga(steg){
+  avsluta(); if(!s)return;
+  const p=s.pos+steg, b=$('band'); b.classList.add('glid');
+  if(p<0||p>s.ordning.length){b.style.transform='';return}
+  b.style.transform=`translateY(${-steg*100}%)`;
+  vantar={p,t:setTimeout(avsluta,230)};
+}
+const doljAngra=()=>{clearTimeout(angraTid);$('angra').hidden=true;gammal=null};
+
+// Håll skärmen tänd medan ledet gås igenom, där webbläsaren tillåter det
+const vaken=async()=>{try{if(s&&document.visibilityState==='visible'&&(!las||las.released))las=await navigator.wakeLock.request('screen')}catch{}};
+document.addEventListener('visibilitychange',vaken);
+
+$('f').addEventListener('input',()=>{kolla();spara()});
+$('f').addEventListener('submit',e=>{
+  e.preventDefault(); const{n,k}=varden(); if(!n)return;
+  avsluta(); doljAngra();
+  if(s&&s.pos>0){gammal=s;$('angra').hidden=false;angraTid=setTimeout(doljAngra,8000)}
+  s={ordning:skapa(n,k),lag:k,pos:0};
+  document.activeElement?.blur(); rita(); spara(); vaken();
+});
+$('angraknapp').addEventListener('click',()=>{avsluta();s=gammal;doljAngra();rita();spara()});
+$('fram').addEventListener('click',()=>ga(1));
+$('bak').addEventListener('click',()=>ga(-1));
+$('ordning').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  avsluta(); s.pos=+b.dataset.i; rita(); spara();
+  $('kort').scrollIntoView({block:'nearest'});
+});
+addEventListener('keydown',e=>{
+  if(!s||e.target.closest('input,button')&&e.key===' '||e.target.closest('input'))return;
+  const d={ArrowUp:1,ArrowRight:1,' ':1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if(d){e.preventDefault();ga(d)}
+});
+
+// Svep: rutan följer fingret. Uppåt = nästa, nedåt = föregående.
+const w=$('fonster'); let drag=null;
+w.addEventListener('pointerdown',e=>{if(!s||drag||e.button)return;avsluta();drag={id:e.pointerId,y:e.clientY,t:e.timeStamp};w.setPointerCapture(e.pointerId);$('band').classList.remove('glid')});
+w.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return; let d=e.clientY-drag.y;
+  if(d>0&&s.pos===0||d<0&&s.pos===s.ordning.length)d/=4;
+  $('band').style.transform=`translateY(${d}px)`;
+});
+const slapp=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const d=e.clientY-drag.y, fart=Math.abs(d)/Math.max(1,e.timeStamp-drag.t); drag=null;
+  ga(e.type==='pointerup'&&(Math.abs(d)>w.clientHeight*.2||Math.abs(d)>24&&fart>.3)?-Math.sign(d):0);
+};
+w.addEventListener('pointerup',slapp); w.addEventListener('pointercancel',slapp);
+
+try{
+  const d=JSON.parse(localStorage.getItem(KEY));
+  if(d){$('antal').value=d.antal;$('lag').value=d.lag;
+    const x=d.s; if(x&&Array.isArray(x.ordning)&&x.ordning.every(Number.isInteger)&&Number.isInteger(x.lag)&&x.pos>=0&&x.pos<=x.ordning.length)s=x}
+}catch{}
+kolla(); rita(); vaken();
+}
+</script>
+</body>
+</html>
