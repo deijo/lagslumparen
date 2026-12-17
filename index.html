@@ -102,6 +102,42 @@ input::-webkit-inner-spin-button{display:none}
 <ol id="ordning"></ol>
 </section>
 </main>
+<style>
+#poang{max-width:1160px;margin:auto;padding:0 16px 90px}
+#poang::before{content:"";display:block;border-top:3px dashed #3d7766;margin-bottom:22px}
+#poang h2{font:800 28px/1 var(--smal);margin:0}
+#topp{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+#poang .tyst{height:44px;padding:0 14px;border:2px solid #4f8a78;border-radius:10px;background:none;font-weight:600;font-size:16px}
+#leder{margin:4px 0 12px}
+#namn{list-style:none;margin:0;padding:0;columns:340px;column-gap:36px}
+#namn li{break-inside:avoid;display:flex;align-items:center;gap:8px;min-height:60px;border-bottom:1px solid #2c6253}
+#namn .n{flex:1;font-size:19px;font-weight:600;overflow-wrap:anywhere}
+#namn img{width:40px;height:40px;flex:none}
+#namn output{width:40px;flex:none;text-align:center;font:800 30px/1 var(--smal)}
+#namn button{width:48px;height:48px;flex:none;border:0;border-radius:10px;background:#1b5c4a;font:800 30px/1 var(--smal)}
+#namn .plus{background:var(--guld);color:var(--djup)}
+#namn button:disabled{opacity:.4;cursor:default}
+#namn .bort{width:auto;padding:0 16px;background:var(--rod);font:600 16px/1 Barlow,system-ui,sans-serif}
+#ny{display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px 12px;margin-top:18px;max-width:560px}
+#ny textarea{width:100%;min-height:54px;max-height:260px;border:0;border-radius:10px;padding:14px;background:var(--sno);color:var(--djup);font:18px/26px Barlow,system-ui,sans-serif;resize:none;display:block}
+#ny button{height:54px;padding:0 18px;border:0;border-radius:10px;background:var(--rod);font:800 22px/1 var(--smal)}
+#nyinfo{grid-column:1/-1;margin:0;font-size:16px}
+#nolla{margin-top:18px}
+#pang{position:fixed;z-index:2;left:max(16px,50vw - 260px);right:max(16px,50vw - 260px);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;background:var(--sno);color:var(--djup);border-radius:10px;padding:4px 6px 4px 16px;box-shadow:0 6px 20px #0006}
+#pang button{border:0;background:none;color:var(--rod);font-weight:600;height:48px;padding:0 12px}
+</style>
+<section id="poang">
+<div id="topp"><h2>Vunna matcher</h2><button type="button" id="andra" class="tyst" aria-pressed="false">Ändra listan</button></div>
+<p id="leder" aria-live="polite"></p>
+<ul id="namn"></ul>
+<form id="ny" autocomplete="off">
+<label for="nytt">Lägg till namn<textarea id="nytt" rows="1" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="nyinfo"></textarea></label>
+<button>Lägg till</button>
+<p id="nyinfo" aria-live="polite">Du kan klistra in flera namn, ett per rad eller med kommatecken emellan.</p>
+</form>
+<button type="button" id="nolla" class="tyst">Nollställ alla vinster</button>
+<div id="pang" role="status" hidden><span id="pangtext"></span><button type="button" id="pangknapp">Ångra</button></div>
+</section>
 <script>
 {
 const $=i=>document.getElementById(i), KEY='lagslumparen', MAX=500;
@@ -178,7 +214,7 @@ $('ordning').addEventListener('click',e=>{
   $('kort').scrollIntoView({block:'nearest'});
 });
 addEventListener('keydown',e=>{
-  if(!s||e.target.closest('input,button')&&e.key===' '||e.target.closest('input'))return;
+  if(!s||e.target.closest('input,#poang')||e.target.closest('button')&&e.key===' ')return;
   const d={ArrowUp:1,ArrowRight:1,' ':1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if(d){e.preventDefault();ga(d)}
 });
 
@@ -203,6 +239,63 @@ try{
     const x=d.s; if(x&&Array.isArray(x.ordning)&&x.ordning.every(Number.isInteger)&&Number.isInteger(x.lag)&&x.pos>=0&&x.pos<=x.ordning.length)s=x}
 }catch{}
 kolla(); rita(); vaken();
+}
+// Vunna matcher. Namnen sparas bara i den här webbläsaren, aldrig i koden.
+{
+const $=i=>document.getElementById(i), KEY='lagslumparen-vinster';
+let folk=[], andrar=false, fore=null, tid; // folk = [{n:namn, p:vinster}]
+const lika=(a,b)=>a.toLocaleLowerCase('sv')===b.toLocaleLowerCase('sv');
+const spara=()=>{try{localStorage.setItem(KEY,JSON.stringify(folk))}catch{}};
+const el=(t,k,x)=>{const e=document.createElement(t);if(k)e.className=k;if(x!=null)e.textContent=x;return e};
+
+function poang(){ // uppdaterar siffror och luvor utan att bygga om raderna
+  const max=Math.max(0,...folk.map(f=>f.p));
+  [...$('namn').children].forEach((li,i)=>{const f=folk[i];
+    li.querySelector('output').textContent=f.p;
+    li.querySelector('img').hidden=!max||f.p<max;
+    li.querySelector('.minus').disabled=f.p===0});
+  const t=folk.filter(f=>max&&f.p===max).map(f=>f.n);
+  $('leder').textContent=!folk.length?'Inga namn än. Lägg till deltagarna här nedanför.':!max?'Ingen har vunnit än.':
+    t.length>4?`${t.length} deltagare delar ledningen med ${max} ${max===1?'vinst':'vinster'}.`:
+    `I ledningen: ${t.length>1?t.slice(0,-1).join(', ')+' och '+t.at(-1):t[0]}, ${max} ${max===1?'vinst':'vinster'}.`;
+}
+function rita(){
+  folk.sort((a,b)=>a.n.localeCompare(b.n,'sv'));
+  if(!folk.length)andrar=false;
+  $('namn').replaceChildren(...folk.map(f=>{
+    const li=el('li'), img=el('img'), m=el('button','minus','\u2212'), o=el('output'), p=el('button','plus','+'), b=el('button','bort','Ta bort');
+    img.src='icon.svg'; img.alt='Flest vinster';
+    m.type=p.type=b.type='button';
+    m.ariaLabel=`Ta bort en vinst för ${f.n}`; p.ariaLabel=`Lägg till en vinst för ${f.n}`; b.ariaLabel=`Ta bort ${f.n} från listan`;
+    m.hidden=p.hidden=andrar; b.hidden=!andrar;
+    m.onclick=()=>{if(f.p>0)f.p--;klar()}; p.onclick=()=>{f.p++;klar()};
+    b.onclick=()=>{minns(`${f.n} togs bort`);folk=folk.filter(x=>x!==f);rita();spara()};
+    li.append(el('span','n',f.n),img,m,o,p,b); return li}));
+  $('andra').hidden=!folk.length; $('andra').textContent=andrar?'Klar':'Ändra listan'; $('andra').ariaPressed=andrar;
+  $('nolla').hidden=!andrar; poang();
+}
+const glom=()=>{clearTimeout(tid);fore=null;$('pang').hidden=true};
+const klar=()=>{glom();poang();spara()};
+const minns=t=>{fore=folk.map(f=>({...f}));$('pangtext').textContent=t;$('pang').hidden=false;clearTimeout(tid);tid=setTimeout(glom,8000)};
+$('pangknapp').onclick=()=>{folk=fore;glom();rita();spara()};
+$('andra').onclick=()=>{andrar=!andrar;rita()};
+$('nolla').onclick=()=>{minns('Alla vinster nollställda');folk.forEach(f=>f.p=0);poang();spara()};
+
+const falt=$('nytt'), hojd=()=>{falt.style.height='auto';falt.style.height=falt.scrollHeight+'px'};
+falt.addEventListener('input',hojd);
+falt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ny').requestSubmit()}});
+$('ny').addEventListener('submit',e=>{
+  e.preventDefault(); const nya=[], fanns=[];
+  for(const rad of falt.value.split(/[\n,;]+/)){
+    const n=rad.trim().replace(/\s+/g,' ').slice(0,60); if(!n)continue;
+    if(folk.some(f=>lika(f.n,n)))fanns.push(n);else{folk.push({n,p:0});nya.push(n)}
+  }
+  if(!nya.length&&!fanns.length)return;
+  glom(); falt.value=''; hojd(); rita(); spara();
+  $('nyinfo').textContent=[nya.length===1?`${nya[0]} är tillagd.`:nya.length?`${nya.length} namn tillagda.`:'',fanns.length?`Finns redan: ${fanns.join(', ')}. Lägg till en initial om det är en annan person.`:''].filter(Boolean).join(' ');
+});
+try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d))folk=d.filter(f=>f&&typeof f.n==='string'&&Number.isInteger(f.p)&&f.p>=0)}catch{}
+rita();
 }
 </script>
 </body>
